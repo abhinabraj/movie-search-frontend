@@ -21,6 +21,8 @@ describe("MovieCard", () => {
 
     expect(screen.getByText("A Trending Movie")).toBeInTheDocument();
     expect(screen.getByText("★ 8.1")).toBeInTheDocument();
+    expect(screen.getByText("Rated 8.1 out of 10")).toBeInTheDocument();
     expect(screen.getByText("2024")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/movies/1");
   });
 });

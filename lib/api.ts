@@ -1,6 +1,11 @@
 import "server-only";
 
-import type { Movie } from "~/types/movie";
+import type {
+  Movie,
+  MovieDetail,
+  MovieSearchResponse,
+  MovieVideo,
+} from "~/types/movie";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -41,5 +46,24 @@ export function getTrendingMovies(): Promise<Movie[]> {
   return apiFetch<Movie[]>("/movies/trending", { cache: "no-store" });
 }
 
-// TODO(candidate): add a searchMovies(query, page) function here once the API exposes
-// GET /movies/search — same apiFetch pattern as getTrendingMovies above.
+export function searchMovies(
+  query: string,
+  page = 1,
+): Promise<MovieSearchResponse> {
+  const params = new URLSearchParams({
+    query: query.trim(),
+    page: String(page),
+  });
+
+  return apiFetch<MovieSearchResponse>(`/movies/search?${params.toString()}`, {
+    cache: "no-store",
+  });
+}
+
+export function getMovieById(id: number): Promise<MovieDetail> {
+  return apiFetch<MovieDetail>(`/movies/${id}`, { cache: "no-store" });
+}
+
+export function getMovieVideos(id: number): Promise<MovieVideo[]> {
+  return apiFetch<MovieVideo[]>(`/movies/${id}/videos`, { cache: "no-store" });
+}
