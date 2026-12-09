@@ -238,3 +238,93 @@ Include a short note on:
 - What you prioritized and what you skipped, and why.
 - How you built the mock, and the trigger values for each case.
 - Your rendering strategy (server vs client rendering) and the reasons for it.
+
+---
+
+## Implementation Documentation
+
+For architecture rationale, rendering strategy (Server vs. Client Components), technical decisions, trade-offs, WCAG 2.2 Level AA accessibility measures, assumptions, and known limitations, see **[TECHNICAL_DECISIONS.md](./TECHNICAL_DECISIONS.md)**.
+
+### Implemented Features
+
+- **Trending Movies (`/`)**: Server-rendered grid of trending movies with loading (`app/loading.tsx`) and error (`app/error.tsx`) states.
+- **Movie Search (`/?query=...&page=...`)**: Debounced URL-driven search (`useDebounce` + `SearchBar`) wired to `GET /movies/search` via server-only `lib/api.ts`, streaming results inside `<Suspense>` while keeping the search input focused.
+- **Pagination**: Accessible `<Link>`-based pagination driven by `page`, `totalPages`, and `totalResults`.
+- **Movie Detail & YouTube Trailer (`/movies/[id]`)**: Server-rendered detail view (`GET /movies/{id}`) displaying poster, backdrop, tagline, release date, runtime, rating, genres, overview, and embedded YouTube trailer (`GET /movies/{id}/videos`, filtered strictly to `site === "YouTube"`), with dedicated loading (`app/movies/[id]/loading.tsx`) and `404` (`app/movies/[id]/not-found.tsx`) screens.
+- **Accessibility (WCAG 2.2 AA)**: Skip link, semantic landmarks and lists, keyboard-accessible controls with high-contrast focus rings, non-overlapping touch targets (36–44px), verified color and border contrast ratios, ARIA 1.2-compliant screen-reader announcements, dynamic page titles, and reduced-motion support.
+- **Isolated Mock API (`app/api/mock/v1/movies/`)**: Fixed JSON fixtures implementing all contract endpoints and `application/problem+json` error responses.
+
+### Switching to the Real Backend
+
+App code never checks whether it talks to a mock—only the base URL changes:
+
+1. Update `.env.local`:
+   ```bash
+   NEXT_PUBLIC_API_BASE_URL=http://localhost:5080/api/v1
+   ```
+2. Optionally remove the isolated mock directory:
+   ```bash
+   rm -rf app/api/mock
+   ```
+
+### Mock API Trigger Values
+
+All mock routes and fixtures live under `app/api/mock/v1/movies/`:
+
+| Endpoint | Case | How to trigger |
+| --- | --- | --- |
+| `GET /movies/trending` | Normal list | Visit `/` |
+| `GET /movies/search` | Multi-page results (3 pages) | Search `batman` (or any normal query) → `/?query=batman` |
+| `GET /movies/search` | No results (`200 OK`) | Search `noresults` → `/?query=noresults` |
+| `GET /movies/search` | Slow response (~3s skeleton) | Search `slow` → `/?query=slow` |
+| `GET /movies/search` | Server error (`503`) | Search `error` → `/?query=error` |
+| `GET /movies/search` | Invalid request (`400`) | Visit `/?query=batman&page=501` or call `/api/mock/v1/movies/search?query=` |
+| `GET /movies/{id}` | Movie found (`200 OK`) | Visit `/movies/268` (_Batman_), `/movies/155` (_The Dark Knight_), `/movies/693134` (_Dune: Part Two_) |
+| `GET /movies/{id}` | Movie not found (`404`) | Visit `/movies/9999999` |
+| `GET /movies/{id}/videos` | With YouTube trailer | Visit `/movies/268`, `/movies/155`, `/movies/27205`, `/movies/496243` |
+| `GET /movies/{id}/videos` | No videos (`[]`) | Visit `/movies/364`, `/movies/414`, or `/movies/100402` (also tests `null` fields) |
+
+### Scripts & Verification
+
+```bash
+pnpm dev           # Start development server (Turbopack)
+pnpm build         # Production build
+pnpm start         # Run production server
+pnpm lint          # ESLint
+pnpm typecheck     # TypeScript check (tsc --noEmit)
+pnpm test          # Vitest unit & route-handler tests
+pnpm format        # Check Prettier formatting
+pnpm format:write  # Format codebase with Prettier
+```
+
+Full verification command:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm format && pnpm build
+```
+
+### Project Structure
+
+```text
+app/
+  api/mock/v1/movies/     # Isolated mock route handlers, fixtures, and route tests
+  movies/[id]/            # Movie detail page, loading skeleton, and 404 screen
+  error.tsx               # Root error boundary
+  globals.css             # Tailwind v4 theme tokens & reduced-motion support
+  layout.tsx              # Root layout, skip link, and title template
+  loading.tsx             # Home page loading skeleton
+  page.tsx                # Home page (trending + URL-driven search with Suspense)
+components/
+  MovieCard/              # Linked movie poster/meta card
+  MovieTrailer/           # YouTube-only trailer selector & iframe embed
+  Pagination/             # Accessible link-based pagination
+  SearchBar/              # Debounced search input with accessible clear action
+  SearchResults/          # Server-rendered search results, skeleton, and inline error
+  TrendingGrid/           # Semantic movie grid list (reused for trending & search)
+lib/
+  api.ts                  # Server-only API client (trending, search, detail, videos)
+  hooks/useDebounce.ts    # Generic debounce hook
+types/
+  movie.ts                # Contract TypeScript interfaces
+```
+
