@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackButton } from "~/components/BackButton";
 import { MovieTrailer } from "~/components/MovieTrailer";
 import { ApiError, getMovieById, getMovieVideos } from "~/lib/api";
 
@@ -95,13 +95,7 @@ export default async function MovieDetailPage({
       className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10 focus:outline-none"
     >
       <nav aria-label="Breadcrumb">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-brand-400 hover:text-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
-        >
-          <span aria-hidden="true">&larr;</span>
-          Back to movies
-        </Link>
+        <BackButton />
       </nav>
 
       <article className="overflow-hidden rounded-xl border border-border bg-surface">
